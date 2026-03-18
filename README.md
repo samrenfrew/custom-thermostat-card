@@ -1,0 +1,1 @@
+# custom-thermostat-card
