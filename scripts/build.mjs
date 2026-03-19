@@ -4,14 +4,15 @@ import { build, context } from "esbuild";
 const watch = process.argv.includes("--watch");
 
 const options = {
-  entryPoints: ["src/custom-thermostat-card.ts"],
+  entryPoints: ["src/custom-thermostat.ts"],
   bundle: true,
   target: "es2020",
   format: "esm",
   sourcemap: false,
   minify: false,
-  outfile: "dist/custom-thermostat-card.js",
+  outfile: "dist/custom-thermostat.js",
   logLevel: "info",
+  legalComments: "none",
 };
 
 await mkdir("dist", { recursive: true });

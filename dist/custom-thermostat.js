@@ -549,9 +549,30 @@ var o4 = s3.litElementPolyfillSupport;
 o4?.({ LitElement: i4 });
 (s3.litElementVersions ?? (s3.litElementVersions = [])).push("4.2.2");
 
-// src/custom-thermostat-card.ts
+// src/custom-thermostat.ts
 var DEFAULT_SHOW_TITLE = true;
-var CARD_TYPE = "custom:custom-thermostat-card";
+var CARD_TYPE = "custom:custom-thermostat";
+var INNER_CARD_STYLES = `
+  ha-card {
+    width: 100% !important;
+    margin: 0 auto;
+    background: none;
+  }
+  .more-info {
+    display: none;
+  }
+`;
+var STATE_CONTROL_STYLES = `
+  :host {
+    max-width: 200px !important;
+  }
+  .info {
+    gap: 0 !important;
+  }
+  .md ha-big-number {
+    font-size: 74px !important;
+  }
+`;
 var fireEvent = (node, type, detail) => {
   node.dispatchEvent(
     new CustomEvent(type, {
@@ -563,7 +584,7 @@ var fireEvent = (node, type, detail) => {
 };
 var CustomThermostatCard = class extends i4 {
   static async getConfigElement() {
-    return document.createElement("custom-thermostat-card-editor");
+    return document.createElement("custom-thermostat-editor");
   }
   static getStubConfig(hass, entities) {
     const entity = entities.find(
@@ -685,18 +706,27 @@ var CustomThermostatCard = class extends i4 {
       () => this._applyVisualPatches()
     );
   }
+  _injectStyles(root, css, id) {
+    let style = root.getElementById(id);
+    if (!style) {
+      style = document.createElement("style");
+      style.id = id;
+      root.appendChild(style);
+    }
+    style.textContent = css;
+  }
   _applyVisualPatches() {
     if (!this._innerCard?.shadowRoot) {
       return;
     }
+    const innerRoot = this._innerCard.shadowRoot;
+    this._injectStyles(innerRoot, INNER_CARD_STYLES, "custom-thermostat-styles");
     const showTitle = this._config?.show_title ?? DEFAULT_SHOW_TITLE;
-    const titleElement = this._innerCard.shadowRoot.querySelector(
-      ".title"
-    );
+    const titleElement = innerRoot.querySelector(".title");
     if (titleElement) {
       titleElement.style.display = showTitle ? "" : "none";
     }
-    const controls = this._innerCard.shadowRoot.querySelectorAll(
+    const controls = innerRoot.querySelectorAll(
       "ha-state-control-climate-temperature, ha-state-control-water_heater-temperature"
     );
     controls.forEach((control) => {
@@ -704,6 +734,11 @@ var CustomThermostatCard = class extends i4 {
       if (!controlRoot) {
         return;
       }
+      this._injectStyles(
+        controlRoot,
+        STATE_CONTROL_STYLES,
+        "custom-thermostat-control"
+      );
       const bigNumbers = controlRoot.querySelectorAll(
         "ha-big-number"
       );
@@ -720,7 +755,13 @@ var CustomThermostatCard = class extends i4 {
           bigNumber.value
         );
         const hasFraction = Number.isFinite(numericValue) && Math.abs(numericValue - Math.trunc(numericValue)) > 1e-6;
-        decimal.style.display = hasFraction ? "" : "none";
+        if (hasFraction) {
+          decimal.style.opacity = "";
+          decimal.style.visibility = "";
+        } else {
+          decimal.style.opacity = "0";
+          decimal.style.visibility = "hidden";
+        }
       });
     });
   }
@@ -824,12 +865,12 @@ CustomThermostatCardEditor.styles = i`
       padding: 8px 0 0;
     }
   `;
-if (!customElements.get("custom-thermostat-card")) {
-  customElements.define("custom-thermostat-card", CustomThermostatCard);
+if (!customElements.get("custom-thermostat")) {
+  customElements.define("custom-thermostat", CustomThermostatCard);
 }
-if (!customElements.get("custom-thermostat-card-editor")) {
+if (!customElements.get("custom-thermostat-editor")) {
   customElements.define(
-    "custom-thermostat-card-editor",
+    "custom-thermostat-editor",
     CustomThermostatCardEditor
   );
 }
@@ -842,28 +883,3 @@ if (!cards.some((card) => card.type === CARD_TYPE)) {
   });
 }
 window.customCards = cards;
-/*! Bundled license information:
-
-@lit/reactive-element/css-tag.js:
-  (**
-   * @license
-   * Copyright 2019 Google LLC
-   * SPDX-License-Identifier: BSD-3-Clause
-   *)
-
-@lit/reactive-element/reactive-element.js:
-lit-html/lit-html.js:
-lit-element/lit-element.js:
-  (**
-   * @license
-   * Copyright 2017 Google LLC
-   * SPDX-License-Identifier: BSD-3-Clause
-   *)
-
-lit-html/is-server.js:
-  (**
-   * @license
-   * Copyright 2022 Google LLC
-   * SPDX-License-Identifier: BSD-3-Clause
-   *)
-*/

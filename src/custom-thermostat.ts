@@ -43,7 +43,30 @@ interface WindowWithHelpers extends Window {
 }
 
 const DEFAULT_SHOW_TITLE = true;
-const CARD_TYPE = "custom:custom-thermostat-card";
+const CARD_TYPE = "custom:custom-thermostat";
+
+const INNER_CARD_STYLES = `
+  ha-card {
+    width: 100% !important;
+    margin: 0 auto;
+    background: none;
+  }
+  .more-info {
+    display: none;
+  }
+`;
+
+const STATE_CONTROL_STYLES = `
+  :host {
+    max-width: 200px !important;
+  }
+  .info {
+    gap: 0 !important;
+  }
+  .md ha-big-number {
+    font-size: 74px !important;
+  }
+`;
 
 const fireEvent = (
   node: HTMLElement,
@@ -66,7 +89,7 @@ class CustomThermostatCard extends LitElement {
   };
 
   public static async getConfigElement(): Promise<HTMLElement> {
-    return document.createElement("custom-thermostat-card-editor");
+    return document.createElement("custom-thermostat-editor");
   }
 
   public static getStubConfig(
@@ -230,20 +253,31 @@ class CustomThermostatCard extends LitElement {
     );
   }
 
+  private _injectStyles(root: ShadowRoot, css: string, id: string): void {
+    let style = root.getElementById(id) as HTMLStyleElement | null;
+    if (!style) {
+      style = document.createElement("style");
+      style.id = id;
+      root.appendChild(style);
+    }
+    style.textContent = css;
+  }
+
   private _applyVisualPatches(): void {
     if (!this._innerCard?.shadowRoot) {
       return;
     }
 
+    const innerRoot = this._innerCard.shadowRoot;
+    this._injectStyles(innerRoot, INNER_CARD_STYLES, "custom-thermostat-styles");
+
     const showTitle = this._config?.show_title ?? DEFAULT_SHOW_TITLE;
-    const titleElement = this._innerCard.shadowRoot.querySelector<HTMLElement>(
-      ".title"
-    );
+    const titleElement = innerRoot.querySelector<HTMLElement>(".title");
     if (titleElement) {
       titleElement.style.display = showTitle ? "" : "none";
     }
 
-    const controls = this._innerCard.shadowRoot.querySelectorAll<HTMLElement>(
+    const controls = innerRoot.querySelectorAll<HTMLElement>(
       "ha-state-control-climate-temperature, ha-state-control-water_heater-temperature"
     );
 
@@ -252,6 +286,12 @@ class CustomThermostatCard extends LitElement {
       if (!controlRoot) {
         return;
       }
+
+      this._injectStyles(
+        controlRoot,
+        STATE_CONTROL_STYLES,
+        "custom-thermostat-control"
+      );
 
       const bigNumbers = controlRoot.querySelectorAll<HTMLElement>(
         "ha-big-number"
@@ -275,7 +315,13 @@ class CustomThermostatCard extends LitElement {
           Number.isFinite(numericValue) &&
           Math.abs(numericValue - Math.trunc(numericValue)) > 1e-6;
 
-        decimal.style.display = hasFraction ? "" : "none";
+        if (hasFraction) {
+          decimal.style.opacity = "";
+          decimal.style.visibility = "";
+        } else {
+          decimal.style.opacity = "0";
+          decimal.style.visibility = "hidden";
+        }
       });
     });
   }
@@ -385,12 +431,12 @@ class CustomThermostatCardEditor extends LitElement {
   `;
 }
 
-if (!customElements.get("custom-thermostat-card")) {
-  customElements.define("custom-thermostat-card", CustomThermostatCard);
+if (!customElements.get("custom-thermostat")) {
+  customElements.define("custom-thermostat", CustomThermostatCard);
 }
-if (!customElements.get("custom-thermostat-card-editor")) {
+if (!customElements.get("custom-thermostat-editor")) {
   customElements.define(
-    "custom-thermostat-card-editor",
+    "custom-thermostat-editor",
     CustomThermostatCardEditor
   );
 }
@@ -408,7 +454,7 @@ if (!cards.some((card) => card.type === CARD_TYPE)) {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "custom-thermostat-card": CustomThermostatCard;
-    "custom-thermostat-card-editor": CustomThermostatCardEditor;
+    "custom-thermostat": CustomThermostatCard;
+    "custom-thermostat-editor": CustomThermostatCardEditor;
   }
 }
